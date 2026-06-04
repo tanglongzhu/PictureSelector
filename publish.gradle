@@ -2,9 +2,14 @@ apply plugin: 'maven-publish'
 apply plugin: 'signing'
 
 Properties localProperties = new Properties()
-localProperties.load(project.rootProject.file('local.properties').newDataInputStream())
-localProperties.each { name, value ->
-    project.ext[name] = value
+def localPropertiesFile = project.rootProject.file('local.properties')
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.newDataInputStream())
+    localProperties.each { name, value ->
+        project.ext[name] = value
+    }
+} else {
+    println("Skip publish config for ${project.path}: local.properties not found")
 }
 
 def mavenUsername = localProperties.getProperty("sonatype.username")
@@ -26,7 +31,7 @@ println("${mavenUsername} ${mavenPassword} - ${projectGroupId}:${projectArtifact
 println("${projectLicense} - ${projectLicenseUrl}")
 
 if (!mavenUsername || !mavenPassword || !projectGroupId || !projectArtifactId || !projectVersionName) {
-    println('Error：缺少参数')
+    println("Skip publish config for ${project.path}: missing publish credentials or coordinates")
     return
 }
 if (!projectDescription || !projectGitUrl || !projectLicense || !projectLicenseUrl || !developerAuthorId || !developerAuthorName || !developerAuthorEmail) {
